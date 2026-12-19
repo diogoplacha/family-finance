@@ -1249,9 +1249,9 @@ document.addEventListener("keydown",function(e){if(e.key==="Enter"&&!$("#login")
 var BV={pag:"util",n:1};
 var WZ=null,WZK="ff_wz";
 function wzLoad(){if(WZ)return;try{WZ=JSON.parse(localStorage.getItem(WZK)||"null")}catch(e){WZ=null}
-  if(!WZ)WZ={step:0,nome:"",renda:"",pag:"util",pn:1,teto:"",bancos:[{n:"",v:""}],cartoes:[],semCartao:false,fixas:[],semFixa:false,invs:[],semInv:false,divs:[],semDiv:false}}
+  if(!WZ)WZ={step:0,nome:"",renda:"",pag:"util",pn:1,teto:"",bancos:[{n:"",v:""}],cartoes:[],semCartao:false,fixas:[],semFixa:false,invs:[],semInv:false,divs:[],semDiv:false,devs:[],semDev:false}}
 function wzSave(){try{localStorage.setItem(WZK,JSON.stringify(WZ))}catch(e){}}
-var WZT=["Você","Bancos","Cartões","Contas fixas","Investimentos","Dívidas","Conferir"];
+var WZT=["Você","Bancos","Cartões","Contas fixas","Investimentos","Dívidas","Quem te deve","Conferir"];
 function wzIn(path,ph,val,mono,extra){return '<input data-w="'+path+'" placeholder="'+esc(ph)+'" value="'+esc(val==null?"":val)+'"'+(mono?' class="mono" inputmode="decimal"':'')+(extra||"")+'>'}
 function wzField(lab,inp){return '<div><label>'+lab+'</label>'+inp+'</div>'}
 function wzNone(flag,txt){return '<button class="chip '+(WZ[flag]?"on":"")+'" data-act="wzNone" data-k="'+flag+'">'+(WZ[flag]?"✓ ":"")+txt+'</button>'}
@@ -1284,6 +1284,9 @@ function vBoas(){wzLoad();var st=WZ.step,s='';
   else if(st===5){s+='<h2 class="wzh">Você tem alguma dívida?</h2><p class="rhint" style="margin:0">Empréstimo, conta atrasada, acordo, dinheiro que deve a alguém. Fica salvo para você ver quando sobra dinheiro para pagar.</p>'+
     WZ.divs.map(function(x,i){return '<div class="wzr"><div class="grid2">'+wzField("Com quem / o quê",wzIn("divs."+i+".n","ex.: Empréstimo",x.n))+wzField("Quanto falta pagar",wzIn("divs."+i+".v","0,00",x.v,true))+'</div><button class="lnk" data-act="wzDel" data-k="divs" data-i="'+i+'">Remover</button></div>'}).join("")+
     '<button class="btn" data-act="wzAdd" data-k="divs">+ Adicionar dívida</button>'+(WZ.divs.length?'':'<div class="chips">'+wzNone("semDiv","Não tenho dívidas")+'</div>')}
+  else if(st===6){if(!WZ.devs)WZ.devs=[];s+='<h2 class="wzh">Alguém te deve dinheiro?</h2><p class="rhint" style="margin:0">Empréstimo, compra que você fez para alguém, venda fiado. Fica na aba Me devem para você cobrar e marcar quando receber.</p>'+
+    WZ.devs.map(function(x,i){return '<div class="wzr"><div class="grid2">'+wzField("Quem",wzIn("devs."+i+".n","ex.: Mãe",x.n))+wzField("Quanto",wzIn("devs."+i+".v","0,00",x.v,true))+'</div>'+wzField("Do quê (opcional)",wzIn("devs."+i+".d","ex.: empréstimo",x.d))+'<button class="lnk" data-act="wzDel" data-k="devs" data-i="'+i+'">Remover</button></div>'}).join("")+
+    '<button class="btn" data-act="wzAdd" data-k="devs">+ Adicionar</button>'+(WZ.devs.length?'':'<div class="chips">'+wzNone("semDev","Ninguém me deve")+'</div>')}
   else{var R=wzResumo();s+='<h2 class="wzh">Confira antes de começar</h2>'+
     '<div class="row"><span>Salário · '+esc(R.pagTxt)+'</span><span class="mono pos">'+BRL(R.renda)+'</span></div>'+
     '<div class="row"><span>Saldo nos bancos ('+R.bancos.length+')</span><span class="mono">'+BRL(R.saldo)+'</span></div>'+
@@ -1292,6 +1295,7 @@ function vBoas(){wzLoad();var st=WZ.step,s='';
     '<div class="row"><span>Contas fixas ('+R.fixas.length+')</span><span class="mono">'+BRL(R.fixo)+'</span></div>'+
     '<div class="row"><span>Investimentos ('+R.invs.length+')</span><span class="mono">'+BRL(R.inv)+'</span></div>'+
     '<div class="row"><span>Dívidas ('+R.divs.length+')</span><span class="mono '+(R.div?"neg":"")+'">'+BRL(R.div)+'</span></div>'+
+    '<div class="row"><span>Te devem ('+R.devs.length+')</span><span class="mono pos">'+BRL(R.dev)+'</span></div>'+
     '<div class="row"><span><b>Sobra prevista por mês</b><br><small class="muted">salário − fixos − cartões − dia a dia</small></span><span class="mono '+(R.sobra<0?"neg":"pos")+'"><b>'+BRL(R.sobra)+'</b></span></div>'}
   s+='</div><div class="btns" style="margin-top:18px">'+(st>0?'<button class="btn" data-act="wzBack">Voltar</button>':'')+'<button class="btn pri" data-act="'+(st===WZT.length-1?"wzFim":"wzNext")+'">'+(st===WZT.length-1?"Começar":"Continuar")+'</button></div></section>';
   return s}
@@ -1307,6 +1311,7 @@ function wzCheck(){var st=WZ.step;
   if(st===3&&!WZ.fixas.length&&!WZ.semFixa)return "Adicione uma conta fixa ou toque em \u201cNão tenho\u201d";
   if(st===4&&!WZ.invs.length&&!WZ.semInv)return "Adicione um investimento ou toque em \u201cNão tenho\u201d";
   if(st===5&&!WZ.divs.length&&!WZ.semDiv)return "Adicione uma dívida ou toque em \u201cNão tenho\u201d";
+  if(st===6&&!(WZ.devs||[]).length&&!WZ.semDev)return "Adicione quem te deve ou toque em \u201cNinguém me deve\u201d";
   return ""}
 function wzResumo(){var R={renda:num(WZ.renda)||0,teto:num(WZ.teto)||0,pagTxt:WZ.pag==="dia"?"todo dia "+WZ.pn:WZ.pn+"º dia útil"};
   R.bancos=WZ.bancos.filter(function(b){return String(b.n||"").trim()});R.saldo=r2(R.bancos.reduce(function(a,b){return a+(num(b.v)||0)},0));
@@ -1314,6 +1319,7 @@ function wzResumo(){var R={renda:num(WZ.renda)||0,teto:num(WZ.teto)||0,pagTxt:WZ
   R.fixas=wzOk(WZ.fixas);R.fixo=r2(R.fixas.reduce(function(a,f){return a+num(f.v)},0));
   R.invs=wzOk(WZ.invs,function(x){return num(x.v)>=0});R.inv=r2(R.invs.reduce(function(a,x){return a+(num(x.v)||0)},0));
   R.divs=wzOk(WZ.divs);R.div=r2(R.divs.reduce(function(a,x){return a+num(x.v)},0));
+  R.devs=wzOk(WZ.devs||[]);R.dev=r2(R.devs.reduce(function(a,x){return a+num(x.v)},0));
   R.sobra=r2(R.renda-R.fixo-R.noCartao-R.teto);return R}
 function wzFim(){var R=wzResumo(),hj=iso(t0),pag={t:WZ.pag,n:+WZ.pn||1};
   cfg={pag:pag,inicio:hj};cycSig="";buildCycles();var k0=cycles[1].key,i0=idxOf(k0);cfg=null;cycSig="";
@@ -1325,6 +1331,7 @@ function wzFim(){var R=wzResumo(),hj=iso(t0),pag={t:WZ.pag,n:+WZ.pn||1};
   R.fixas.forEach(function(f,j){var q=Math.floor(num(f.q)),d={ord:j,nome:String(f.n).trim().slice(0,40),tipo:f.t||"conta",pago:{},est:false,venc:"",valores:{}};
     if(q>=1){d.valores=mk(q,num(f.v));d.pTotal=q;d.pPrimeira=1}else{d.sempre=true;d.de=k0;d.v0=r2(num(f.v))}ops.push(["comp/f"+rid(),d])});
   R.invs.forEach(function(x,j){var id="i"+rid(),h={};h[hj]=r2(num(x.v)||0);ops.push(["inv/"+id,{nome:String(x.n).trim().slice(0,40),cat:id,cor:CORES_C[(j+3)%CORES_C.length],ord:j,hist:h}])});
+  R.devs.forEach(function(x,j){ops.push(["dev/v"+rid(),{pessoa:String(x.n).trim().slice(0,40),valor:r2(num(x.v)),desc:String(x.d||"").trim().slice(0,60)||"Empréstimo",data:hj,prev:"",tipo:"emprestimo",cat:"",movId:null,recs:[],fim:null,ts:Date.now()+j}])});
   R.divs.forEach(function(x,j){ops.push(["pend/d"+rid(),{nome:String(x.n).trim().slice(0,40),valor:r2(num(x.v)),ini:r2(num(x.v)),feito:false,ts:Date.now()+j}])});
   var b=document.querySelector('[data-act="wzFim"]');if(b)b.disabled=true;
   return ops.reduce(function(p,o){return p.then(function(){return db.doc(o[0]).set(o[1])})},Promise.resolve())
@@ -1726,8 +1733,8 @@ document.addEventListener("click",function(e){
     else if(a==="pagSel"){if(!cfg&&WZ){WZ.pag=t.dataset.t;WZ.pn=+t.dataset.n||(WZ.pag==="dia"?"":1);wzSave();var bq=$("#bv_p");if(bq)bq.innerHTML=pagChips({pag:WZ.pag,n:WZ.pn})}else{BV.pag=t.dataset.t;BV.n=+t.dataset.n||(BV.pag==="dia"?"":1);var bp=$("#bv_p");if(bp)bp.innerHTML=pagChips(BV)}}
     else if(a==="wzNext"){var er=wzCheck();if(er){toast(er);return}WZ.step++;wzSave();wzRender()}
     else if(a==="wzBack"){WZ.step=Math.max(0,WZ.step-1);wzSave();wzRender()}
-    else if(a==="wzAdd"){var L=wzGet(t.dataset.k);if(!L){wzSetP(t.dataset.k,[]);L=wzGet(t.dataset.k)}L.push(t.dataset.k==="cartoes"?{n:"",close:"",venc:"",itens:[]}:{n:"",v:""});
-      if(t.dataset.k==="cartoes")WZ.semCartao=false;else if(t.dataset.k==="fixas")WZ.semFixa=false;else if(t.dataset.k==="invs")WZ.semInv=false;else if(t.dataset.k==="divs")WZ.semDiv=false;wzSave();wzRender()}
+    else if(a==="wzAdd"){var WL=wzGet(t.dataset.k);if(!WL){wzSetP(t.dataset.k,[]);WL=wzGet(t.dataset.k)}WL.push(t.dataset.k==="cartoes"?{n:"",close:"",venc:"",itens:[]}:{n:"",v:""});
+      if(t.dataset.k==="cartoes")WZ.semCartao=false;else if(t.dataset.k==="fixas")WZ.semFixa=false;else if(t.dataset.k==="invs")WZ.semInv=false;else if(t.dataset.k==="divs")WZ.semDiv=false;else if(t.dataset.k==="devs")WZ.semDev=false;wzSave();wzRender()}
     else if(a==="wzDel"){wzGet(t.dataset.k).splice(+t.dataset.i,1);wzSave();wzRender()}
     else if(a==="wzNone"){WZ[t.dataset.k]=!WZ[t.dataset.k];wzSave();wzRender()}
     else if(a==="wzSet"){wzSetP(t.dataset.k,t.dataset.v);wzRender()}
